@@ -37,6 +37,6 @@ internal class StatisticsViewModel(
     }
 
     fun selectMember(memberId: Long) {
-        selection.update { it.copy(memberId = memberId, query = "") }
+        selection.update { it.copy(panel = StatisticsPanel.People, memberId = memberId, query = "") }
     }
 }

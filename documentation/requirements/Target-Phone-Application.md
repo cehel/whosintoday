@@ -41,9 +41,15 @@ Jonas Berger,1,1,0
 Mia Arnold,,,1
 ```
 
+### Attendance statistics
+
+The **Statistics** tab provides event summaries, individual member history, and a **Ranking** view based on the compact ranked-list design. The ranking includes all members, including archived members, with attendance percentages and present/total counts. It sorts by the unrounded attendance rate, highest first; equal rates sort by name, then stable member ID.
+
+Only completed events that included the member count toward their rate. Members without eligible completed events appear last with no percentage, rather than 0%. Select a ranked member to open their individual attendance history.
+
 ## Navigation
 
-The app opens on **Events** and provides **Events**, **People**, and **Export** tabs. Select an in-progress event to resume attendance, or use **New event** to start an event for today or an earlier date.
+The app opens on **Events** and provides **Events**, **People**, **Statistics**, and **Export** tabs. Select an in-progress event to resume attendance, or use **New event** to start an event for today or an earlier date.
 
 The [Events first prototype](../ui-mockup/WhoIsInToday-Check-in-first.html) uses a sample roster and demonstrates ticking attendees, adding an event, editing a name, and downloading a sample CSV. Prototype data resets on reload.
 

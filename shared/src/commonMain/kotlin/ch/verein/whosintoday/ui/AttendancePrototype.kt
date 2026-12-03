@@ -31,6 +31,7 @@ internal fun AttendancePrototype(
     val state by attendanceViewModel.viewState.collectAsStateWithLifecycle()
     val people by peopleViewModel.viewState.collectAsStateWithLifecycle()
     val sortedMembers = people.members.sortedBy { it.name.lowercase() }
+    val statistics = if (state.screen == AppScreen.Statistics) statisticsViewModel.viewState.collectAsStateWithLifecycle().value else null
     val current = state.currentEvent
     val clipboard = LocalClipboardManager.current
 
@@ -46,7 +47,7 @@ internal fun AttendancePrototype(
         AppTopBar(newEvent = state.newEvent, eventAttendance = current != null) { navigate(AppScreen.Events) }
         Rule()
 
-        key(state.screen, current?.date, state.newEvent) {
+        key(state.screen, current?.date, state.newEvent, statistics?.panel) {
             Column(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
                     .padding(gutter),
@@ -94,8 +95,7 @@ internal fun AttendancePrototype(
                         onSelect = peopleViewModel::selectMember,
                     )
 
-                    state.screen == AppScreen.Statistics -> {
-                        val statistics by statisticsViewModel.viewState.collectAsStateWithLifecycle()
+                    statistics != null -> {
                         StatisticsScreen(
                             statistics,
                             statisticsViewModel::showPanel,

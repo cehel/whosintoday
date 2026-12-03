@@ -48,6 +48,12 @@
         .chart-rate{justify-self:end;padding:2px 5px;border-radius:99px;background:var(--soft);color:var(--accent);font-size:.72rem;font-weight:750;font-variant-numeric:tabular-nums}
         .overall-card{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--soft);display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--accent)}
         .overall-card strong{font-size:1.85rem;line-height:1.1}.overall-card span{font-size:.85rem}
+        .ranking{list-style:none;padding:0;margin:12px 0 0}.ranking li+li{margin-top:8px}
+        .rank-button{width:100%;display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);text-align:left}
+        .rank-button:hover{box-shadow:inset 0 0 0 2px var(--accent)}
+        .rank-number{width:24px;flex:none;color:var(--muted);font-size:.8rem;font-weight:750;text-align:center}
+        .rank-details{flex:1;min-width:0}.rank-details strong{display:block;overflow-wrap:anywhere}.rank-details small{display:block}
+        .rank-rate{flex:none;color:var(--accent);font-size:1.1rem;font-weight:750;font-variant-numeric:tabular-nums}
         .event-notes{margin:14px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
         .notes-header{display:flex;align-items:center;justify-content:space-between;gap:12px}.notes-header h4{margin:0}
         .notes-copy{white-space:pre-wrap;overflow-wrap:anywhere}.notes-empty{font-size:.85rem;color:var(--muted)}
@@ -67,6 +73,11 @@
         <p>Open an event to add or edit notes. The 4 November event has sample notes.</p>
         <div id="events-mockup" class="phone" aria-label="Events first prototype"></div>
     </section>
+    <section class="proposal">
+        <h2>Ranked list</h2>
+        <p>A compact leaderboard with attendance counts alongside each percentage.</p>
+        <div id="ranking-list" class="phone" aria-label="Ranked list prototype"></div>
+    </section>
 </main>
 <script>
     const sampleDate = '2026-11-18';
@@ -78,8 +89,8 @@
       const safe = /^[=+\-@\t\r\n]/.test(value) ? "'" + value : value;
       return /[",\r\n]/.test(safe) ? '"' + safe.replaceAll('"', '""') + '"' : safe;
     };
-    function mount(root) {
-      const prefix = 'events-';
+    function mount(root, startOnRanking = false) {
+      const prefix = root.id + '-';
       const members = samples.map((name, id) => ({name, id, active:true}));
       const snapshot = present => Object.fromEntries(members.filter(m => m.active).map(m => [m.id, present.includes(m.id)]));
       const events = [
@@ -87,13 +98,13 @@
         {date:'2026-11-04', closed:true, attendance:snapshot([0,1,3,5]), notes:'We met in the small hall.\nBring the spare key next time.'},
         {date:'2026-10-21', closed:true, attendance:snapshot([0,1,2,4,5])}
       ];
-      let page = 'events';
+      let page = startOnRanking ? 'statistics' : 'events';
       let current = null;
       let editing = false;
       let notesDraft = null;
       let memberId = null;
       let message = '';
-      let statsPanel = 'events';
+      let statsPanel = startOnRanking ? 'ranking' : 'events';
       let statsQuery = '';
       let statsMemberId = 2;
 
@@ -145,6 +156,28 @@
               '<p class="stats-note">Based on ' + eligible.length + ' completed events that included this member.</p>' +
               group('Absent', absent) + group('Present', present)
             : '<p class="stats-note">No completed events on this member’s roster.</p>') + '</div></section>';
+      };
+      const memberRanking = completed => {
+        const ranking = members.map(member => {
+          const eligible = completed.filter(event => member.id in event.attendance);
+          const present = eligible.filter(event => event.attendance[member.id]).length;
+          return {member, present, total:eligible.length, rate:eligible.length ? present / eligible.length : null};
+        }).sort((a,b) => {
+          if (a.rate === null && b.rate !== null) return 1;
+          if (a.rate !== null && b.rate === null) return -1;
+          return (b.rate ?? 0) - (a.rate ?? 0) || a.member.name.localeCompare(b.member.name) || a.member.id - b.member.id;
+        });
+        const title = '<section class="stats-section"><h4>Attendance ranking</h4>' +
+          '<p class="stats-note">Completed events on each member’s roster. Select a member for details.</p>';
+        if (!ranking.length) return title + '<p class="stats-note">No members yet.</p></section>';
+        return title + '<ol class="ranking">' + ranking.map((entry, index) => {
+          const {member, present, total, rate} = entry;
+          const details = '<span class="rank-details"><strong>' + html(member.name) + (member.active ? '' : ' · Archived') +
+            '</strong><small>' + (total ? present + ' / ' + total + ' present' : 'No completed events on roster') + '</small></span>';
+          return '<li><button class="rank-button" data-action="rank-member" data-id="' + member.id + '">' +
+            '<span class="rank-number">' + (rate === null ? '—' : index + 1) + '</span>' + details +
+            '<span class="rank-rate">' + (rate === null ? '—' : Math.round(100 * rate) + '%') + '</span></button></li>';
+        }).join('') + '</ol></section>';
       };
       const eventChart = completed => {
         const title = '<section class="stats-section"><h4>Attendance by event</h4>';
@@ -232,9 +265,9 @@
           const completed = completedEvents();
           body = '<h3>Statistics</h3><p class="stats-note">Completed events</p>';
           body += '<div class="stats-switch" role="group" aria-label="Statistics view">' +
-            ['events', 'people'].map(panel => '<button data-action="stats-panel" data-panel="' + panel +
-              '" aria-pressed="' + (statsPanel === panel) + '">' + (panel === 'events' ? 'Events' : 'People') + '</button>').join('') +
-            '</div>' + (statsPanel === 'events' ? eventChart(completed) : memberStats(completed));
+            ['events', 'people', 'ranking'].map(panel => '<button data-action="stats-panel" data-panel="' + panel +
+              '" aria-pressed="' + (statsPanel === panel) + '">' + ({events:'Events', people:'People', ranking:'Ranking'}[panel]) + '</button>').join('') +
+            '</div>' + (statsPanel === 'events' ? eventChart(completed) : statsPanel === 'people' ? memberStats(completed) : memberRanking(completed));
         } else {
           body = '<h3>Export attendance</h3><p class="muted">Completed events · 1 present · 0 absent · blank outside the event roster</p><pre class="preview-csv">' + html(csv()) + '</pre><div class="status" role="status">' + html(message) + '</div>';
           footer = action('download','Download sample CSV');
@@ -336,6 +369,12 @@
             statsQuery = '';
             render(prefix + 'stats-search');
             return;
+          case 'rank-member':
+            statsMemberId = Number(button.dataset.id);
+            statsQuery = '';
+            statsPanel = 'people';
+            render(prefix + 'stats-search');
+            return;
           case 'stats-panel': statsPanel = button.dataset.panel; break;
           case 'toggle-member': {
             const member = members.find(m => m.id === memberId);
@@ -353,6 +392,7 @@
       render();
     }
     mount(document.getElementById('events-mockup'));
+    mount(document.getElementById('ranking-list'), true);
 </script>
 </body>
 </html>

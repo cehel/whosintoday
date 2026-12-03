@@ -15,6 +15,10 @@
     <string name="completed_events">Abgeschlossene Anlässe</string>
     <string name="overall_attendance">Gesamtanwesenheit</string>
     <string name="member_attendance">Anwesenheit pro Mitglied</string>
+    <string name="ranking">Rangliste</string>
+    <string name="attendance_ranking">Anwesenheitsrangliste</string>
+    <string name="attendance_ranking_calculation">Abgeschlossene Anlässe auf der Teilnahmeliste jedes Mitglieds. Wähle ein Mitglied für Details aus.</string>
+    <string name="no_members_yet">Noch keine Mitglieder.</string>
     <string name="search_by_name">Nach Namen suchen</string>
     <string name="no_matching_members">Keine passenden Mitglieder gefunden.</string>
     <string name="archived">Archiviert</string>

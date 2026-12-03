@@ -14,3 +14,19 @@ internal class MemberAttendance(completedEvents: List<Event>, memberId: Long) {
     val absent = eligible.filter { it.attendance[memberId] == false }
     val percentage = attendancePercentage(present.size, eligible.size)
 }
+
+internal data class MemberAttendanceStatistic(val member: Member, val present: Int, val total: Int) {
+    val percentage = attendancePercentage(present, total)
+}
+
+internal fun memberAttendanceRanking(events: List<Event>, members: List<Member>): List<MemberAttendanceStatistic> {
+    val completed = events.filter(Event::closed)
+    return members.map { member ->
+        val history = MemberAttendance(completed, member.id)
+        MemberAttendanceStatistic(member, history.present.size, history.present.size + history.absent.size)
+    }.sortedWith(
+        compareByDescending<MemberAttendanceStatistic> { if (it.total == 0) -1.0 else it.present.toDouble() / it.total }
+            .thenBy { it.member.name.lowercase() }
+            .thenBy { it.member.id },
+    )
+}

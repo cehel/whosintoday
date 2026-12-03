@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ch.verein.whosintoday.domain.Event
+import ch.verein.whosintoday.domain.MemberAttendanceStatistic
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -27,6 +28,9 @@ import whosintoday.shared.generated.resources.absent
 import whosintoday.shared.generated.resources.archived
 import whosintoday.shared.generated.resources.archived_member_name
 import whosintoday.shared.generated.resources.attendance_by_event
+import whosintoday.shared.generated.resources.attendance_count
+import whosintoday.shared.generated.resources.attendance_ranking
+import whosintoday.shared.generated.resources.attendance_ranking_calculation
 import whosintoday.shared.generated.resources.completed_events
 import whosintoday.shared.generated.resources.event
 import whosintoday.shared.generated.resources.group_count
@@ -35,6 +39,7 @@ import whosintoday.shared.generated.resources.member_completed_events
 import whosintoday.shared.generated.resources.no_completed_events_included_this_member
 import whosintoday.shared.generated.resources.no_completed_events_yet
 import whosintoday.shared.generated.resources.no_matching_members
+import whosintoday.shared.generated.resources.no_members_yet
 import whosintoday.shared.generated.resources.overall_attendance
 import whosintoday.shared.generated.resources.people_present
 import whosintoday.shared.generated.resources.people_present_count
@@ -79,6 +84,57 @@ internal fun StatisticsScreen(
         }
 
         StatisticsPanel.People -> MemberStatistics(state, onSearch, onMemberSelect)
+        StatisticsPanel.Ranking -> MemberRanking(state.ranking, onMemberSelect)
+    }
+}
+
+@Composable
+private fun MemberRanking(ranking: List<MemberAttendanceStatistic>, onMemberSelect: (Long) -> Unit) {
+    StatisticsHeading(stringResource(Res.string.attendance_ranking))
+    Label(stringResource(Res.string.attendance_ranking_calculation), size = 13, color = muted)
+    if (ranking.isEmpty()) {
+        Label(stringResource(Res.string.no_members_yet), size = 13, color = muted)
+        return
+    }
+    Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ranking.forEachIndexed { index, statistic ->
+            val shape = RoundedCornerShape(12.dp)
+            val member = statistic.member
+            ListRow(
+                Modifier.clip(shape).background(surface).border(1.dp, line, shape)
+                    .clickable(role = Role.Button) { onMemberSelect(member.id) },
+            ) {
+                Label(
+                    if (statistic.percentage == null) "—" else (index + 1).toString(),
+                    Modifier.width(24.dp),
+                    size = 12,
+                    weight = 750,
+                    color = muted,
+                    align = TextAlign.Center,
+                )
+                Column(Modifier.weight(1f)) {
+                    Label(
+                        if (member.active) member.name else stringResource(Res.string.archived_member_name, member.name),
+                        weight = 750,
+                    )
+                    Label(
+                        if (statistic.total == 0) {
+                            stringResource(Res.string.no_completed_events_included_this_member)
+                        } else {
+                            stringResource(Res.string.attendance_count, statistic.present, statistic.total)
+                        },
+                        size = 12,
+                        color = muted,
+                    )
+                }
+                Label(
+                    statistic.percentage?.let { stringResource(Res.string.percentage, it) } ?: "—",
+                    size = 17,
+                    weight = 750,
+                    color = accent,
+                )
+            }
+        }
     }
 }
 

@@ -54,10 +54,6 @@
         .rank-number{width:24px;flex:none;color:var(--muted);font-size:.8rem;font-weight:750;text-align:center}
         .rank-details{flex:1;min-width:0}.rank-details strong{display:block;overflow-wrap:anywhere}.rank-details small{display:block}
         .rank-rate{flex:none;color:var(--accent);font-size:1.1rem;font-weight:750;font-variant-numeric:tabular-nums}
-        .rank-track{display:block;height:6px;margin-top:8px;border-radius:6px;background:var(--soft);overflow:hidden}
-        .rank-track span{display:block;height:100%;border-radius:6px;background:var(--accent)}
-        .ranking-cards .rank-button{flex-wrap:wrap}.ranking-cards .rank-details{flex-basis:60%}
-        .ranking-cards .rank-track{width:100%;margin:0}
         .event-notes{margin:14px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
         .notes-header{display:flex;align-items:center;justify-content:space-between;gap:12px}.notes-header h4{margin:0}
         .notes-copy{white-space:pre-wrap;overflow-wrap:anywhere}.notes-empty{font-size:.85rem;color:var(--muted)}
@@ -78,19 +74,9 @@
         <div id="events-mockup" class="phone" aria-label="Events first prototype"></div>
     </section>
     <section class="proposal">
-        <h2>Option 1: Ranked list</h2>
+        <h2>Ranked list</h2>
         <p>A compact leaderboard with attendance counts alongside each percentage.</p>
         <div id="ranking-list" class="phone" aria-label="Ranked list prototype"></div>
-    </section>
-    <section class="proposal">
-        <h2>Option 2: Comparison bars</h2>
-        <p>Horizontal bars make differences in attendance easy to scan.</p>
-        <div id="ranking-bars" class="phone" aria-label="Comparison bars prototype"></div>
-    </section>
-    <section class="proposal">
-        <h2>Option 3: Attendance cards</h2>
-        <p>Roomier cards give each member and their attendance rate more emphasis.</p>
-        <div id="ranking-cards" class="phone" aria-label="Attendance cards prototype"></div>
     </section>
 </main>
 <script>
@@ -103,7 +89,7 @@
       const safe = /^[=+\-@\t\r\n]/.test(value) ? "'" + value : value;
       return /[",\r\n]/.test(safe) ? '"' + safe.replaceAll('"', '""') + '"' : safe;
     };
-    function mount(root, rankingStyle = 'list', startOnRanking = false) {
+    function mount(root, startOnRanking = false) {
       const prefix = root.id + '-';
       const members = samples.map((name, id) => ({name, id, active:true}));
       const snapshot = present => Object.fromEntries(members.filter(m => m.active).map(m => [m.id, present.includes(m.id)]));
@@ -184,17 +170,13 @@
         const title = '<section class="stats-section"><h4>Attendance ranking</h4>' +
           '<p class="stats-note">Completed events on each member’s roster. Select a member for details.</p>';
         if (!ranking.length) return title + '<p class="stats-note">No members yet.</p></section>';
-        return title + '<ol class="ranking ranking-' + rankingStyle + '">' + ranking.map((entry, index) => {
+        return title + '<ol class="ranking">' + ranking.map((entry, index) => {
           const {member, present, total, rate} = entry;
-          const bar = rate !== null && rankingStyle !== 'list'
-            ? '<span class="rank-track" aria-hidden="true"><span style="width:' + (100 * rate) + '%"></span></span>' : '';
           const details = '<span class="rank-details"><strong>' + html(member.name) + (member.active ? '' : ' · Archived') +
-            '</strong><small>' + (total ? present + ' / ' + total + ' present' : 'No completed events on roster') + '</small>' +
-            (rankingStyle === 'bars' ? bar : '') + '</span>';
+            '</strong><small>' + (total ? present + ' / ' + total + ' present' : 'No completed events on roster') + '</small></span>';
           return '<li><button class="rank-button" data-action="rank-member" data-id="' + member.id + '">' +
             '<span class="rank-number">' + (rate === null ? '—' : index + 1) + '</span>' + details +
-            '<span class="rank-rate">' + (rate === null ? '—' : Math.round(100 * rate) + '%') + '</span>' +
-            (rankingStyle === 'cards' ? bar : '') + '</button></li>';
+            '<span class="rank-rate">' + (rate === null ? '—' : Math.round(100 * rate) + '%') + '</span></button></li>';
         }).join('') + '</ol></section>';
       };
       const eventChart = completed => {
@@ -410,9 +392,7 @@
       render();
     }
     mount(document.getElementById('events-mockup'));
-    mount(document.getElementById('ranking-list'), 'list', true);
-    mount(document.getElementById('ranking-bars'), 'bars', true);
-    mount(document.getElementById('ranking-cards'), 'cards', true);
+    mount(document.getElementById('ranking-list'), true);
 </script>
 </body>
 </html>
